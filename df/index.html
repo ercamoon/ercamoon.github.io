@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BATForge // Auto-Apertura Silenciosa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    boxShadow: {
+                        'neon': '0 0 25px rgba(0, 240, 255, 0.25)',
+                        'neon-strong': '0 0 35px rgba(0, 240, 255, 0.45)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #06080d;
+            background-image: 
+                radial-gradient(circle at 20% 0%, rgba(0, 240, 255, 0.09) 0%, transparent 45%),
+                radial-gradient(circle at 80% 100%, rgba(139, 92, 246, 0.09) 0%, transparent 45%),
+                linear-gradient(rgba(30, 41, 59, 0.18) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(30, 41, 59, 0.18) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+        }
+
+        .glass-panel {
+            background: rgba(13, 17, 26, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .input-cyber {
+            background: rgba(6, 8, 13, 0.9);
+            border: 1px solid rgba(51, 65, 85, 0.75);
+            transition: all 0.2s ease;
+        }
+
+        .input-cyber:focus {
+            outline: none;
+            border-color: #00f0ff;
+            box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #06080d; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col font-sans antialiased pb-24 selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- Notificación Toast -->
+    <div id="toast" class="fixed top-20 right-5 z-50 transform -translate-y-4 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="glass-panel border-cyan-500/40 shadow-neon px-4 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-medium text-white">
+            <span id="toast-icon" class="text-cyan-400"></span>
+            <span id="toast-msg">Listo</span>
+        </div>
+    </div>
+
+    <!-- Header Sticky -->
+    <header class="border-b border-slate-800/80 bg-[#06080d]/85 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 p-[1px] shadow-neon">
+                    <div class="w-full h-full bg-[#06080d] rounded-xl flex items-center justify-center">
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="font-bold text-lg tracking-tight text-white">BAT<span class="text-cyan-400">Forge</span></span>
+                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Segundo Plano</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button onclick="resetDefaults()" title="Restablecer valores" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/70 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                </button>
+                <button onclick="downloadBat()" class="bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-neon transition transform active:scale-95 flex items-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span>Descargar .BAT</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+        
+        <!-- Resumen Compacto -->
+        <div class="glass-panel rounded-2xl px-5 py-3.5 mb-7 border-l-4 border-l-cyan-400 flex items-center justify-between gap-4">
+            <p id="live-summary" class="text-xs sm:text-sm text-slate-200"></p>
+            <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg flex-shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                100% Oculto
+            </span>
+        </div>
+
+        <!-- Grid Principal -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            
+            <!-- Columna Izquierda: Configuración -->
+            <div class="lg:col-span-6 glass-panel rounded-2xl p-6 space-y-6">
+                
+                <!-- URL -->
+                <div>
+                    <label for="url-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Enlace Web (URL)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400/70">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                        </div>
+                        <input type="text" id="url-input" value="https://www.google.com" placeholder="https://www.google.com"
+                            class="input-cyber w-full pl-10 pr-4 py-3 rounded-xl text-sm text-white font-mono placeholder-slate-600">
+                    </div>
+                </div>
+
+                <!-- Veces por tanda & Tiempo de espera -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label for="burst-count" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Pestañas a la vez</label>
+                        <div class="flex items-center">
+                            <button type="button" onclick="adjustNumber('burst-count', -1, 1, 50)" class="input-cyber px-4 py-3 rounded-l-xl text-slate-300 hover:text-cyan-400 hover:bg-slate-800/60 font-bold select-none">-</button>
+                            <input type="number" id="burst-count" value="1" min="1" max="50"
+                                class="input-cyber w-full py-3 text-center text-sm font-mono font-bold text-white border-x-0 rounded-none">
+                            <button type="button" onclick="adjustNumber('burst-count', 1, 1, 50)" class="input-cyber px-4 py-3 rounded-r-xl text-slate-300 hover:text-cyan-400 hover:bg-slate-800/60 font-bold select-none">+</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="wait-value" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Repetir cada</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="wait-value" value="1" min="1" max="99999"
+                                class="input-cyber w-24 px-3 py-3 rounded-xl text-sm font-mono font-bold text-white text-center">
+                            <select id="wait-unit" class="input-cyber flex-1 px-3 py-3 rounded-xl text-sm text-white cursor-pointer">
+                                <option value="1">Segundos</option>
+                                <option value="60" selected>Minutos</option>
+                                <option value="3600">Horas</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Presets rápidos -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="setWaitPreset(10, '1')" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700/70 transition">10s</button>
+                    <button type="button" onclick="setWaitPreset(30, '1')" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700/70 transition">30s</button>
+                    <button type="button" onclick="setWaitPreset(1, '60')" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700/70 transition">1 min</button>
+                    <button type="button" onclick="setWaitPreset(5, '60')" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700/70 transition">5 min</button>
+                    <button type="button" onclick="setWaitPreset(1, '3600')" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700/70 transition">1 hora</button>
+                </div>
+
+                <hr class="border-slate-800/80">
+
+                <!-- Navegador & Nombre de archivo -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label for="browser-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Navegador</label>
+                        <select id="browser-select" class="input-cyber w-full px-3.5 py-3 rounded-xl text-sm text-white cursor-pointer">
+                            <option value="default" selected>Predeterminado</option>
+                            <option value="chrome">Google Chrome</option>
+                            <option value="msedge">Microsoft Edge</option>
+                            <option value="firefox">Mozilla Firefox</option>
+                            <option value="brave">Brave</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="filename-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Nombre del archivo</label>
+                        <div class="relative">
+                            <input type="text" id="filename-input" value="auto_abrir" placeholder="auto_abrir"
+                                class="input-cyber w-full pl-3.5 pr-12 py-3 rounded-xl text-sm font-mono text-white">
+                            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs font-mono text-cyan-400 font-semibold pointer-events-none">.bat</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Incógnito (solo navegadores específicos) -->
+                <div id="incognito-wrapper" class="hidden">
+                    <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+                        <input type="checkbox" id="incognito-check" class="sr-only peer">
+                        <div class="w-10 h-5 bg-slate-800 border border-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 peer-checked:after:bg-slate-950 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-400 relative"></div>
+                        <span class="text-xs font-medium text-slate-300">Modo Incógnito / Privado</span>
+                    </label>
+                </div>
+
+            </div>
+
+            <!-- Columna Derecha: Código .BAT en Vivo -->
+            <div class="lg:col-span-6">
+                <div class="rounded-2xl overflow-hidden border border-slate-800 bg-[#05070b] shadow-2xl">
+                    <div class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                            <span id="terminal-filename" class="ml-2 text-xs font-mono text-slate-400">auto_abrir.bat</span>
+                        </div>
+                        <button onclick="copyCode()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium transition flex items-center gap-1.5 border border-slate-700/60 cursor-pointer">
+                            <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            <span>Copiar</span>
+                        </button>
+                    </div>
+
+                    <div class="p-5 overflow-x-auto max-h-[380px] overflow-y-auto">
+                        <pre id="code-preview" class="font-mono text-xs leading-relaxed text-slate-300 whitespace-pre"></pre>
+                    </div>
+
+                    <div class="bg-slate-900/50 border-t border-slate-800/80 px-4 py-2 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                        <span>Ejecución invisible sin consola</span>
+                        <span id="total-seconds-badge" class="text-cyan-400">Ciclo: 60s</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Barra Flotante Inferior Permanente con Descarga -->
+    <div class="fixed bottom-0 inset-x-0 z-40 bg-[#06080d]/90 backdrop-blur-lg border-t border-slate-800/90 py-3 px-4">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-4">
+            <div class="hidden sm:flex items-center gap-2 text-xs text-slate-400 font-mono truncate">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                <span id="footer-status" class="truncate">auto_abrir.bat listo para descargar</span>
+            </div>
+            <button onclick="downloadBat()" class="w-full sm:w-auto sm:min-w-[260px] py-3 px-6 rounded-xl bg-gradient-to-r from-cyan-400 via-cyan-300 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 font-bold text-sm shadow-neon-strong transition transform active:scale-95 flex items-center justify-center gap-2.5 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                <span>Descargar Ejecutable .BAT</span>
+            </button>
+        </div>
+    </div>
+
+    <textarea id="clipboard-helper" class="sr-only" aria-hidden="true"></textarea>
+
+    <script>
+        const urlInput = document.getElementById('url-input');
+        const burstCountInput = document.getElementById('burst-count');
+        const waitValueInput = document.getElementById('wait-value');
+        const waitUnitSelect = document.getElementById('wait-unit');
+        const browserSelect = document.getElementById('browser-select');
+        const incognitoWrapper = document.getElementById('incognito-wrapper');
+        const incognitoCheck = document.getElementById('incognito-check');
+        const filenameInput = document.getElementById('filename-input');
+
+        const codePreview = document.getElementById('code-preview');
+        const terminalFilename = document.getElementById('terminal-filename');
+        const footerStatus = document.getElementById('footer-status');
+        const totalSecondsBadge = document.getElementById('total-seconds-badge');
+        const liveSummary = document.getElementById('live-summary');
+
+        let rawBatScript = '';
+
+        function getNormalizedUrl() {
+            let url = urlInput.value.trim();
+            if (!url) return 'https://www.google.com';
+            if (!/^https?:\/\//i.test(url)) {
+                url = 'https://' + url;
+            }
+            return url;
+        }
+
+        function escapeBatchUrl(url) {
+            return url
+                .replace(/%/g, '%%')
+                .replace(/&/g, '^&');
+        }
+
+        function getCleanFilename() {
+            let name = filenameInput.value.trim().replace(/[^a-zA-Z0-9_\-]/g, '_');
+            if (!name) name = 'auto_abrir';
+            return name.endsWith('.bat') ? name : `${name}.bat`;
+        }
+
+        function getStartCommand(escapedUrl) {
+            const browser = browserSelect.value;
+            const incognito = incognitoCheck.checked;
+
+            switch (browser) {
+                case 'chrome':
+                    return `start "" chrome ${incognito ? '--incognito ' : ''}"${escapedUrl}"`;
+                case 'msedge':
+                    return `start "" msedge ${incognito ? '-inprivate ' : ''}"${escapedUrl}"`;
+                case 'firefox':
+                    return `start "" firefox ${incognito ? '-private-window ' : ''}"${escapedUrl}"`;
+                case 'brave':
+                    return `start "" brave ${incognito ? '--incognito ' : ''}"${escapedUrl}"`;
+                default:
+                    return `start "" "${escapedUrl}"`;
+            }
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function updateGenerator() {
+            const rawUrl = getNormalizedUrl();
+            const escapedUrl = escapeBatchUrl(rawUrl);
+            const burstCount = Math.max(1, Math.min(50, parseInt(burstCountInput.value) || 1));
+            const waitValue = Math.max(1, parseInt(waitValueInput.value) || 1);
+            const waitMultiplier = parseInt(waitUnitSelect.value) || 60;
+            const totalWaitSeconds = waitValue * waitMultiplier;
+            const filename = getCleanFilename();
+
+            if (browserSelect.value === 'default') {
+                incognitoWrapper.classList.add('hidden');
+            } else {
+                incognitoWrapper.classList.remove('hidden');
+            }
+
+            const unitNames = { '1': 'seg', '60': 'min', '3600': 'h' };
+            const unitLabel = unitNames[waitUnitSelect.value] || 'min';
+
+            liveSummary.innerHTML = `Abre <span class="font-mono text-cyan-300">${escapeHtml(rawUrl)}</span> <strong class="text-white">${burstCount} ${burstCount === 1 ? 'vez' : 'veces'} a la vez</strong> cada <strong class="text-violet-400">${waitValue} ${unitLabel}</strong> de forma invisible.`;
+
+            terminalFilename.textContent = filename;
+            footerStatus.textContent = `${filename} • ${burstCount} pestaña(s) cada ${waitValue} ${unitLabel}`;
+            totalSecondsBadge.textContent = `Espera: ${totalWaitSeconds}s`;
+
+            // Construcción del script .BAT completamente silencioso y oculto en segundo plano
+            const startCmd = getStartCommand(escapedUrl);
+            const pingCount = totalWaitSeconds + 1;
+
+            const lines = [
+                `@echo off`,
+                `if not "%~1"=="hidden" (`,
+                `    mshta vbscript:Execute("CreateObject(""WScript.Shell"").Run """"""%~f0"""" hidden"", 0, False:window.close")`,
+                `    exit /b`,
+                `)`,
+                ``,
+                `:bucle`
+            ];
+
+            for (let i = 0; i < burstCount; i++) {
+                lines.push(startCmd);
+            }
+
+            lines.push(
+                `ping -n ${pingCount} 127.0.0.1 >nul`,
+                `goto bucle`
+            );
+
+            rawBatScript = lines.join('\r\n');
+            renderSyntaxHighlightedCode(lines);
+        }
+
+        function renderSyntaxHighlightedCode(lines) {
+            const highlighted = lines.map(line => {
+                const escaped = escapeHtml(line);
+                if (escaped.trim() === '') return ' ';
+
+                if (/^:[a-zA-Z0-9_]+/.test(escaped.trim())) {
+                    return `<span class="text-amber-400 font-bold">${escaped}</span>`;
+                }
+                if (/^@echo off\b/.test(escaped)) {
+                    return `<span class="text-violet-400 font-semibold">${escaped}</span>`;
+                }
+                if (/^if\b/.test(escaped)) {
+                    return escaped
+                        .replace(/\b(if|not)\b/g, '<span class="text-violet-400 font-semibold">$1</span>')
+                        .replace(/(&quot;%~1&quot;|&quot;hidden&quot;)/g, '<span class="text-cyan-300">$1</span>');
+                }
+                if (/^\s*mshta\b/.test(escaped)) {
+                    return `<span class="text-slate-400">${escaped}</span>`;
+                }
+                if (/^\s*exit\b/.test(escaped)) {
+                    return `<span class="text-rose-400 font-semibold">${escaped}</span>`;
+                }
+                if (/^\s*start\b/.test(escaped)) {
+                    return escaped
+                        .replace(/\b(start)\b/, '<span class="text-emerald-400 font-semibold">$1</span>')
+                        .replace(/(&quot;https?:\/\/[^&]+&quot;)/g, '<span class="text-cyan-300 underline decoration-cyan-500/40">$1</span>');
+                }
+                if (/^\s*ping\b/.test(escaped)) {
+                    return escaped
+                        .replace(/\b(ping)\b/, '<span class="text-violet-400 font-semibold">$1</span>')
+                        .replace(/(&gt;nul)/g, '<span class="text-slate-500">$1</span>');
+                }
+                if (/^\s*goto\b/.test(escaped)) {
+                    return escaped
+                        .replace(/\b(goto)\b/, '<span class="text-rose-400 font-semibold">$1</span>')
+                        .replace(/\b(bucle)\b/, '<span class="text-amber-400 font-bold">$1</span>');
+                }
+                return escaped;
+            }).join('\n');
+
+            codePreview.innerHTML = highlighted;
+        }
+
+        function adjustNumber(id, delta, min, max) {
+            const el = document.getElementById(id);
+            let val = (parseInt(el.value) || min) + delta;
+            val = Math.max(min, Math.min(max, val));
+            el.value = val;
+            updateGenerator();
+        }
+
+        function setWaitPreset(val, unit) {
+            waitValueInput.value = val;
+            waitUnitSelect.value = unit;
+            updateGenerator();
+        }
+
+        function resetDefaults() {
+            urlInput.value = 'https://www.google.com';
+            burstCountInput.value = 1;
+            waitValueInput.value = 1;
+            waitUnitSelect.value = '60';
+            browserSelect.value = 'default';
+            incognitoCheck.checked = false;
+            filenameInput.value = 'auto_abrir';
+            updateGenerator();
+            showToast('Valores restablecidos');
+        }
+
+        function downloadBat() {
+            const filename = getCleanFilename();
+            const blob = new Blob([rawBatScript], { type: 'application/x-msdownload;charset=windows-1252' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Descargado: ${filename}`);
+        }
+
+        function copyCode() {
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = rawBatScript;
+            helper.select();
+            try {
+                document.execCommand('copy');
+                showToast('Código copiado');
+            } catch (err) {
+                showToast('Error al copiar');
+            }
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = message;
+            toastIcon.innerHTML = `<svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>`;
+
+            toast.classList.remove('-translate-y-4', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('-translate-y-4', 'opacity-0');
+            }, 2500);
+        }
+
+        [urlInput, burstCountInput, waitValueInput, waitUnitSelect, browserSelect, incognitoCheck, filenameInput]
+            .forEach(el => {
+                el.addEventListener('input', updateGenerator);
+                el.addEventListener('change', updateGenerator);
+            });
+
+        window.addEventListener('DOMContentLoaded', updateGenerator);
+    </script>
+</body>
+</html>
