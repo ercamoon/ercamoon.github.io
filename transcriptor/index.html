@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extractor de Transcripciones YouTube</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #ef4444;
+            --accent-hover: #dc2626;
+            --secondary: #334155;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        header {
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.4rem;
+        }
+
+        header p {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 250px;
+            padding: 0.85rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--secondary);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            padding: 0.85rem 1.4rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #064e3b;
+        }
+
+        .options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+
+        .options label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            cursor: pointer;
+        }
+
+        .status {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .status.error {
+            display: block;
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .status.info {
+            display: block;
+            background: rgba(56, 189, 248, 0.15);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .actions {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        textarea {
+            width: 100%;
+            height: 380px;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--secondary);
+            border-radius: 8px;
+            padding: 1rem;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+        }
+
+        .bookmarklet-box {
+            border-top: 1px solid var(--secondary);
+            margin-top: 1.2rem;
+            padding-top: 1.2rem;
+            font-size: 0.88rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .bookmarklet-btn {
+            display: inline-block;
+            margin-top: 0.6rem;
+            padding: 0.5rem 1rem;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: grab;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Extractor de Transcripciones</h1>
+        <p>Obtén el texto completo de cualquier vídeo de YouTube sin límites ni registros</p>
+    </header>
+
+    <div class="card">
+        <div class="input-group">
+            <input type="text" id="urlInput" placeholder="Pega aquí el enlace de YouTube (ej. https://www.youtube.com/watch?v=...)">
+            <button class="btn-primary" id="extractBtn" onclick="extraerDesdeEnlace()">Extraer texto</button>
+        </div>
+
+        <div class="options">
+            <label>
+                <input type="checkbox" id="includeTimestamps"> Incluir marcas de tiempo [00:00]
+            </label>
+            <span id="wordCount">0 palabras</span>
+        </div>
+
+        <div id="statusBox" class="status"></div>
+
+        <div class="bookmarklet-box">
+            <strong>¿YouTube bloquea el enlace automático? Usa el botón rápido (100% infalible):</strong><br>
+            Arrastra este botón azul a tu barra de marcadores. Cuando estés viendo un vídeo en YouTube, haz clic en ese marcador y enviará la transcripción directamente aquí:<br>
+            <a id="bookmarkletLink" class="bookmarklet-btn" href="#">⚡ Enviar a mi Transcriptor</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="result-header">
+            <strong id="videoTitle">Transcripción</strong>
+            <div class="actions">
+                <button class="btn-secondary" id="copyBtn" onclick="copiarTexto()">📋 Copiar texto</button>
+                <button class="btn-success" onclick="descargarTxt()">⬇️ Descargar .TXT</button>
+            </div>
+        </div>
+        <textarea id="output" placeholder="Aquí aparecerá el texto limpio del vídeo listo para leer, copiar o descargar..."></textarea>
+    </div>
+</div>
+
+<script>
+    let rawSegments = [];
+    let currentTitle = "transcripcion_youtube";
+
+    // Configurar dinámicamente el bookmarklet con la URL exacta donde subas este HTML (tu github.io)
+    window.addEventListener('DOMContentLoaded', () => {
+        const currentUrl = window.location.href.split('#')[0].split('?')[0];
+        const bookmarkletCode = `javascript:(function(){
+            try {
+                const scripts = document.querySelectorAll('script');
+                let playerResponse = null;
+                for (let s of scripts) {
+                    if (s.textContent.includes('ytInitialPlayerResponse =')) {
+                        const match = s.textContent.match(/ytInitialPlayerResponse\\s*=\\s*(\\{.+?\\});/);
+                        if (match) { playerResponse = JSON.parse(match[1]); break; }
+                    }
+                }
+                if (!playerResponse && window.ytInitialPlayerResponse) playerResponse = window.ytInitialPlayerResponse;
+                const tracks = playerResponse?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
+                if (!tracks || !tracks.length) { alert('Este vídeo no tiene subtítulos disponibles.'); return; }
+                const track = tracks.find(t => t.languageCode === 'es') || tracks[0];
+                const title = encodeURIComponent(document.title.replace(' - YouTube', ''));
+                fetch(track.baseUrl + '&fmt=json3')
+                    .then(r => r.json())
+                    .then(data => {
+                        const segs = data.events.filter(e => e.segs).map(e => ({
+                            start: e.tStartMs / 1000,
+                            text: e.segs.map(s => s.utf8).join('').replace(/\\n/g, ' ')
+                        }));
+                        const payload = encodeURIComponent(JSON.stringify({ title: decodeURIComponent(title), segments: segs }));
+                        window.open('${currentUrl}#data=' + payload, '_blank');
+                    });
+            } catch (e) { alert('Error al leer subtítulos: ' + e.message); }
+        })();`;
+        document.getElementById('bookmarkletLink').href = bookmarkletCode.replace(/\s+/g, ' ');
+
+        // Comprobar si venimos desde el bookmarklet con datos en el hash
+        if (window.location.hash.startsWith('#data=')) {
+            try {
+                const encoded = window.location.hash.substring(6);
+                const parsed = JSON.parse(decodeURIComponent(encoded));
+                currentTitle = parsed.title || "transcripcion";
+                document.getElementById('videoTitle').textContent = currentTitle;
+                rawSegments = parsed.segments;
+                renderTranscript();
+                mostrarEstado('¡Transcripción recibida correctamente desde YouTube!', 'info');
+                history.replaceState(null, null, ' '); // Limpiar URL
+            } catch (e) {
+                mostrarEstado('Error al procesar los datos recibidos.', 'error');
+            }
+        }
+    });
+
+    document.getElementById('includeTimestamps').addEventListener('change', renderTranscript);
+
+    function extraerVideoId(url) {
+        const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+        const match = url.match(regex);
+        return match ? match[1] : null;
+    }
+
+    function mostrarEstado(msg, tipo) {
+        const box = document.getElementById('statusBox');
+        box.textContent = msg;
+        box.className = 'status ' + tipo;
+    }
+
+    async function extraerDesdeEnlace() {
+        const url = document.getElementById('urlInput').value.trim();
+        const videoId = extraerVideoId(url);
+
+        if (!videoId) {
+            mostrarEstado('Por favor, introduce un enlace válido de YouTube.', 'error');
+            return;
+        }
+
+        const btn = document.getElementById('extractBtn');
+        btn.disabled = true;
+        btn.textContent = 'Extrayendo...';
+        mostrarEstado('Conectando con YouTube a través del puente público...', 'info');
+
+        try {
+            // Usamos un proxy CORS gratuito para obtener el HTML de YouTube
+            const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + videoId)}`;
+            const response = await fetch(proxyUrl);
+            const data = await response.json();
+            const html = data.contents;
+
+            // Extraer título
+            const titleMatch = html.match(/<title>(.*?)<\/title>/);
+            if (titleMatch) {
+                currentTitle = titleMatch[1].replace(' - YouTube', '').trim();
+                document.getElementById('videoTitle').textContent = currentTitle;
+            }
+
+            // Buscar el JSON de subtítulos dentro del código fuente de la página
+            const captionMatch = html.match(/"captionTracks":(\[.*?\])/);
+            if (!captionMatch) {
+                throw new Error('No se encontraron subtítulos o YouTube bloqueó la petición del proxy. Usa el botón azul de arriba directamente en el vídeo.');
+            }
+
+            const tracks = JSON.parse(captionMatch[1]);
+            // Priorizar español, si no el primero disponible
+            const track = tracks.find(t => t.languageCode === 'es') || tracks.find(t => t.languageCode.startsWith('es')) || tracks[0];
+
+            // Descargar el archivo XML/JSON de subtítulos
+            const subProxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(track.baseUrl + '&fmt=json3')}`;
+            const subRes = await fetch(subProxyUrl);
+            const subData = await subRes.json();
+            const jsonSubs = JSON.parse(subData.contents);
+
+            rawSegments = jsonSubs.events
+                .filter(e => e.segs)
+                .map(e => ({
+                    start: e.tStartMs / 1000,
+                    text: e.segs.map(s => s.utf8).join('').replace(/\n/g, ' ').trim()
+                }))
+                .filter(s => s.text.length > 0);
+
+            renderTranscript();
+            mostrarEstado('¡Transcripción extraída con éxito!', 'info');
+
+        } catch (err) {
+            mostrarEstado(err.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Extraer texto';
+        }
+    }
+
+    function formatearTiempo(segundos) {
+        const min = Math.floor(segundos / 60);
+        const sec = Math.floor(segundos % 60);
+        return `[${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}]`;
+    }
+
+    function renderTranscript() {
+        const showTime = document.getElementById('includeTimestamps').checked;
+        const output = document.getElementById('output');
+
+        if (!rawSegments.length) return;
+
+        let textoFinal = '';
+        if (showTime) {
+            textoFinal = rawSegments.map(s => `${formatearTiempo(s.start)} ${s.text}`).join('\n');
+        } else {
+            // Unir frases en párrafos legibles
+            textoFinal = rawSegments.map(s => s.text).join(' ').replace(/\s+/g, ' ');
+        }
+
+        output.value = textoFinal;
+        const palabras = textoFinal.trim() ? textoFinal.trim().split(/\s+/).length : 0;
+        document.getElementById('wordCount').textContent = `${palabras} palabras`;
+    }
+
+    function copiarTexto() {
+        const output = document.getElementById('output');
+        if (!output.value) return;
+        navigator.clipboard.writeText(output.value);
+        const btn = document.getElementById('copyBtn');
+        const original = btn.textContent;
+        btn.textContent = '✅ ¡Copiado!';
+        setTimeout(() => btn.textContent = original, 2000);
+    }
+
+    function descargarTxt() {
+        const texto = document.getElementById('output').value;
+        if (!texto) return;
+
+        const nombreLimpio = currentTitle.replace(/[^a-z0-9áéíóúñ\s_-]/gi, '').trim().replace(/\s+/g, '_') || 'transcripcion';
+        const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${nombreLimpio}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+</body>
+</html>
