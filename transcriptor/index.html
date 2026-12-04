@@ -205,13 +205,17 @@
         .bookmarklet-btn {
             display: inline-block;
             margin-top: 0.6rem;
-            padding: 0.5rem 1rem;
+            padding: 0.55rem 1rem;
             background: #2563eb;
             color: white;
             text-decoration: none;
             border-radius: 6px;
             font-weight: 600;
             cursor: grab;
+        }
+
+        .bookmarklet-btn:hover {
+            background: #1d4ed8;
         }
     </style>
 </head>
@@ -239,8 +243,8 @@
         <div id="statusBox" class="status"></div>
 
         <div class="bookmarklet-box">
-            <strong>¿YouTube bloquea el enlace automático? Usa el botón rápido (100% infalible):</strong><br>
-            Arrastra este botón azul a tu barra de marcadores. Cuando estés viendo un vídeo en YouTube, haz clic en ese marcador y enviará la transcripción directamente aquí:<br>
+            <strong>Método infalible (recomendado para vídeos largos):</strong><br>
+            Arrastra este botón azul a tu barra de marcadores. Cuando estés viendo un vídeo en YouTube, haz clic en ese marcador: abrirá la transcripción automáticamente, la copiará al portapapeles y la enviará aquí sin límites:<br>
             <a id="bookmarkletLink" class="bookmarklet-btn" href="#">⚡ Enviar a mi Transcriptor</a>
         </div>
     </div>
@@ -261,49 +265,28 @@
     let rawSegments = [];
     let currentTitle = "transcripcion_youtube";
 
-    // Configurar dinámicamente el bookmarklet con la URL exacta donde subas este HTML (tu github.io)
     window.addEventListener('DOMContentLoaded', () => {
         const currentUrl = window.location.href.split('#')[0].split('?')[0];
-        const bookmarkletCode = `javascript:(function(){
-            try {
-                const scripts = document.querySelectorAll('script');
-                let playerResponse = null;
-                for (let s of scripts) {
-                    if (s.textContent.includes('ytInitialPlayerResponse =')) {
-                        const match = s.textContent.match(/ytInitialPlayerResponse\\s*=\\s*(\\{.+?\\});/);
-                        if (match) { playerResponse = JSON.parse(match[1]); break; }
-                    }
-                }
-                if (!playerResponse && window.ytInitialPlayerResponse) playerResponse = window.ytInitialPlayerResponse;
-                const tracks = playerResponse?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
-                if (!tracks || !tracks.length) { alert('Este vídeo no tiene subtítulos disponibles.'); return; }
-                const track = tracks.find(t => t.languageCode === 'es') || tracks[0];
-                const title = encodeURIComponent(document.title.replace(' - YouTube', ''));
-                fetch(track.baseUrl + '&fmt=json3')
-                    .then(r => r.json())
-                    .then(data => {
-                        const segs = data.events.filter(e => e.segs).map(e => ({
-                            start: e.tStartMs / 1000,
-                            text: e.segs.map(s => s.utf8).join('').replace(/\\n/g, ' ')
-                        }));
-                        const payload = encodeURIComponent(JSON.stringify({ title: decodeURIComponent(title), segments: segs }));
-                        window.open('${currentUrl}#data=' + payload, '_blank');
-                    });
-            } catch (e) { alert('Error al leer subtítulos: ' + e.message); }
-        })();`;
-        document.getElementById('bookmarkletLink').href = bookmarkletCode.replace(/\s+/g, ' ');
 
-        // Comprobar si venimos desde el bookmarklet con datos en el hash
-        if (window.location.hash.startsWith('#data=')) {
+        // Generar el código del bookmarklet apuntando a la URL exacta de esta web en GitHub Pages
+        const bookmarkletCode = `javascript:(async()=>{try{const sleep=ms=>new Promise(r=>setTimeout(r,ms));let segs=[...document.querySelectorAll('ytd-transcript-segment-renderer')];if(!segs.length){const expandBtn=document.querySelector('#expand');if(expandBtn)expandBtn.click();await sleep(400);const more=[...document.querySelectorAll('button,tp-yt-paper-button')].find(b=>/mostrar transcripci[oó]n|show transcript/i.test(b.innerText));if(more)more.click();for(let i=0;i<25;i++){await sleep(250);segs=[...document.querySelectorAll('ytd-transcript-segment-renderer')];if(segs.length)break;}}if(!segs.length){alert('No se pudo abrir la transcripción automáticamente. Ábrela manual desde "...más -> Mostrar transcripción" debajo del vídeo y pulsa el marcador otra vez.');return;}const data=segs.map(el=>({time:(el.querySelector('.segment-timestamp')?.innerText||'').trim(),text:(el.querySelector('.segment-text')?.innerText||'').trim()})).filter(x=>x.text);const payload=JSON.stringify({title:document.title.replace(' - YouTube','').trim(),segments:data});try{await navigator.clipboard.writeText(data.map(x=>x.text).join(' '));}catch(_){}const w=window.open('about:blank','_blank');if(w){w.name=payload;w.location.href='${currentUrl}';}else{alert('El navegador bloqueó la pestaña nueva, pero el texto completo ya está copiado en tu portapapeles.');}}catch(e){alert('Error al leer subtítulos: '+e.message);}})();`;
+
+        document.getElementById('bookmarkletLink').href = bookmarkletCode;
+
+        // 1. Recibir datos enviados desde el bookmarklet vía window.name (sin límite de tamaño)
+        if (window.name && window.name.startsWith('{"title":')) {
             try {
-                const encoded = window.location.hash.substring(6);
-                const parsed = JSON.parse(decodeURIComponent(encoded));
-                currentTitle = parsed.title || "transcripcion";
+                const parsed = JSON.parse(window.name);
+                window.name = ''; // Limpiar para evitar recargas accidentales
+                currentTitle = parsed.title || 'transcripcion';
                 document.getElementById('videoTitle').textContent = currentTitle;
-                rawSegments = parsed.segments;
+                rawSegments = parsed.segments.map(s => ({
+                    start: 0,
+                    labelTime: s.time ? `[${s.time}]` : '',
+                    text: s.text
+                }));
                 renderTranscript();
-                mostrarEstado('¡Transcripción recibida correctamente desde YouTube!', 'info');
-                history.replaceState(null, null, ' '); // Limpiar URL
+                mostrarEstado('¡Transcripción cargada sin cortes desde YouTube! (También copiada al portapapeles).', 'info');
             } catch (e) {
                 mostrarEstado('Error al procesar los datos recibidos.', 'error');
             }
@@ -336,33 +319,28 @@
         const btn = document.getElementById('extractBtn');
         btn.disabled = true;
         btn.textContent = 'Extrayendo...';
-        mostrarEstado('Conectando con YouTube a través del puente público...', 'info');
+        mostrarEstado('Intentando conectar con YouTube a través del puente público...', 'info');
 
         try {
-            // Usamos un proxy CORS gratuito para obtener el HTML de YouTube
             const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + videoId)}`;
             const response = await fetch(proxyUrl);
             const data = await response.json();
             const html = data.contents;
 
-            // Extraer título
             const titleMatch = html.match(/<title>(.*?)<\/title>/);
             if (titleMatch) {
                 currentTitle = titleMatch[1].replace(' - YouTube', '').trim();
                 document.getElementById('videoTitle').textContent = currentTitle;
             }
 
-            // Buscar el JSON de subtítulos dentro del código fuente de la página
             const captionMatch = html.match(/"captionTracks":(\[.*?\])/);
             if (!captionMatch) {
-                throw new Error('No se encontraron subtítulos o YouTube bloqueó la petición del proxy. Usa el botón azul de arriba directamente en el vídeo.');
+                throw new Error('YouTube bloqueó el puente automático para este vídeo. Ábrelo en YouTube y pulsa el marcador azul "⚡ Enviar a mi Transcriptor".');
             }
 
             const tracks = JSON.parse(captionMatch[1]);
-            // Priorizar español, si no el primero disponible
             const track = tracks.find(t => t.languageCode === 'es') || tracks.find(t => t.languageCode.startsWith('es')) || tracks[0];
 
-            // Descargar el archivo XML/JSON de subtítulos
             const subProxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(track.baseUrl + '&fmt=json3')}`;
             const subRes = await fetch(subProxyUrl);
             const subData = await subRes.json();
@@ -372,6 +350,7 @@
                 .filter(e => e.segs)
                 .map(e => ({
                     start: e.tStartMs / 1000,
+                    labelTime: '',
                     text: e.segs.map(s => s.utf8).join('').replace(/\n/g, ' ').trim()
                 }))
                 .filter(s => s.text.length > 0);
@@ -401,10 +380,11 @@
 
         let textoFinal = '';
         if (showTime) {
-            textoFinal = rawSegments.map(s => `${formatearTiempo(s.start)} ${s.text}`).join('\n');
+            textoFinal = rawSegments
+                .map(s => `${s.labelTime || formatearTiempo(s.start)} ${s.text}`.trim())
+                .join('\n');
         } else {
-            // Unir frases en párrafos legibles
-            textoFinal = rawSegments.map(s => s.text).join(' ').replace(/\s+/g, ' ');
+            textoFinal = rawSegments.map(s => s.text).join(' ').replace(/\s+/g, ' ').trim();
         }
 
         output.value = textoFinal;
