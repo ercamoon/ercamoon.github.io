@@ -1,0 +1,196 @@
+:root {
+    --bg-fondo: #0f172a;
+    --bg-tarjeta: #1e293b;
+    --bg-boton: #334155;
+    --texto-principal: #f8fafc;
+    --texto-secundario: #94a3b8;
+    --acento-seleccion: #0284c7;
+    --borde-seleccion: #38bdf8;
+    --verde-play: #16a34a;
+    --rojo-stop: #dc2626;
+    --gris-reset: #475569;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-fondo);
+    color: var(--texto-principal);
+    padding-top: 70px;
+    padding-bottom: 95px;
+    user-select: none;
+}
+
+.top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background-color: #0b1120;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 100;
+}
+
+.top-bar h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+#estado-barra {
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.estado-idle {
+    background-color: #1e293b;
+    color: var(--texto-secundario);
+}
+
+.estado-sonando {
+    background-color: rgba(22, 163, 74, 0.2);
+    color: #4ade80;
+    border: 1px solid #16a34a;
+    animation: parpadeo 1.5s infinite;
+}
+
+@keyframes parpadeo {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+.contenedor-secciones {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.tarjeta-seccion {
+    background-color: var(--bg-tarjeta);
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid #2d3b52;
+}
+
+.tarjeta-seccion h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--texto-secundario);
+    margin-bottom: 12px;
+}
+
+.grid-botones {
+    display: grid;
+    gap: 10px;
+}
+
+.grid-destinos {
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+}
+
+.grid-dos-columnas {
+    grid-template-columns: 1fr 1fr;
+}
+
+.btn-opcion {
+    background-color: var(--bg-boton);
+    color: var(--texto-principal);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    padding: 14px 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    box-shadow: 0 3px 0 #1e293b;
+    transition: all 0.12s ease;
+}
+
+.btn-opcion:active {
+    transform: translateY(2px);
+}
+
+.btn-opcion.seleccionado {
+    background-color: var(--acento-seleccion);
+    border-color: var(--borde-seleccion);
+    color: #ffffff;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+    transform: translateY(2px);
+}
+
+.btn-opcion.reproduciendo-ahora {
+    background-color: var(--verde-play);
+    border-color: #86efac;
+}
+
+.controles-fijos {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: #0b1120;
+    border-top: 1px solid #1e293b;
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: 1fr 1.6fr 1fr;
+    gap: 10px;
+    z-index: 100;
+}
+
+.btn-accion {
+    border: none;
+    border-radius: 10px;
+    padding: 14px 8px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.btn-accion:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.btn-accion:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.btn-reset {
+    background-color: var(--gris-reset);
+}
+
+.btn-play {
+    background-color: var(--verde-play);
+    font-size: 1.05rem;
+}
+
+.btn-stop {
+    background-color: var(--rojo-stop);
+}
