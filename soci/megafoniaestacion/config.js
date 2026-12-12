@@ -3,8 +3,6 @@ const CONFIG_MEGAFONIA = {
         { texto: "Centre Cultural", audio: "audios/destino/centre-cultural.mp3" },
         { texto: "Carrer Major", audio: "audios/destino/carrer-major.mp3" },
         { texto: "Bacarisses", audio: "audios/destino/bacarisses.mp3" }
-        // Añade aquí los siguientes destinos (hasta 15 o los que necesites):
-        // { texto: "Estació Nord", audio: "audios/destino/estacio-nord.mp3" },
     ],
     salidas: [
         { texto: "1 minuto", audio: "audios/salida/1-minuto.mp3" },
