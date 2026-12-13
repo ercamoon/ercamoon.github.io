@@ -109,6 +109,10 @@ body {
     grid-template-columns: 1fr 1fr;
 }
 
+.grid-una-columna {
+    grid-template-columns: 1fr;
+}
+
 .btn-opcion {
     background-color: var(--bg-boton);
     color: var(--texto-principal);
