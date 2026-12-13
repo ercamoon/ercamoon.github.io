@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // Margen en segundos recortado al final de cada pista para encadenar más rápido
-    const MARGEN_FINAL_SEGUNDOS = 0.50;
+    const MARGEN_FINAL_SEGUNDOS = 0.70;
 
     let audioActual = null;
     let reproduciendo = false;
