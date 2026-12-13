@@ -9,6 +9,7 @@ const CONFIG_MEGAFONIA = {
 
     salidas: [
         { texto: "1 minuto", audio: "audios/salida/1-minuto.mp3" },
+        { texto: "5 minuts", audio: "audios/salida/5-minuts.mp3" },
         { texto: "Está a punto de salir", audio: "audios/salida/punto-salir.mp3" }
     ],
 
